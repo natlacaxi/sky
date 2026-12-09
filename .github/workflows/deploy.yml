@@ -1,4 +1,4 @@
-name: Publier TalcoSkyControl (depuis le zip)
+name: Dézipper TalcoSkyControl dans le dépôt
 
 on:
   push:
@@ -9,42 +9,34 @@ permissions:
   contents: write
 
 concurrency:
-  group: publish-gh-pages
-  cancel-in-progress: true
+  group: unzip-game
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  unzip:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Dézipper le jeu
+      - name: Dézipper à la racine du dépôt
         run: |
           set -e
-          z=$(find . -type f -iname 'TalcoSkyControl*.zip' -not -path './.git/*' | head -1)
-          [ -n "$z" ] || z=$(find . -type f -iname '*.zip' -not -path './.git/*' | head -1)
+          z=$(find . -maxdepth 2 -type f -iname 'TalcoSkyControl*.zip' -not -path './.git/*' | head -1)
+          [ -n "$z" ] || z=$(find . -maxdepth 2 -type f -iname '*.zip' -not -path './.git/*' | head -1)
           if [ -z "$z" ]; then
-            echo "::error::Aucun fichier .zip dans le dépôt. Envoie TalcoSkyControl.zip à la racine. Contenu :"
-            find . -not -path './.git/*' | sort | head -40
-            exit 1
+            echo "Aucun zip dans le dépôt : rien à faire (le jeu est déjà dézippé)."
+            exit 0
           fi
           echo "Zip utilisé : $z"
-          unzip -q "$z" -d unpacked || { echo "::error::Zip illisible (envoi incomplet ?). Renvoie-le en entier."; exit 1; }
-          idx=$(find unpacked -type f -name index.html | head -1)
+          unzip -q "$z" -d /tmp/unpacked || { echo "::error::Zip illisible (envoi incomplet ?). Renvoie-le en entier."; exit 1; }
+          idx=$(find /tmp/unpacked -type f -name index.html | head -1)
           [ -n "$idx" ] || { echo "::error::index.html introuvable dans le zip"; exit 1; }
-          mkdir _site
-          cp -r "$(dirname "$idx")"/. _site/
-          touch _site/.nojekyll
-          ls -A _site
-
-      - name: Publier sur la branche gh-pages
-        run: |
-          set -e
-          cd _site
-          git init -q -b gh-pages
+          cp -r "$(dirname "$idx")"/. .
+          touch .nojekyll
+          rm -f "$z"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -q -m "Déploiement TalcoSkyControl"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
-          echo "Branche gh-pages mise à jour."
+          git commit -m "Jeu dézippé depuis le zip [skip ci]"
+          git push
+          echo "Fichiers du jeu ajoutés à la racine du dépôt."
