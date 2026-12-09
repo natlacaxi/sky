@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06121d">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TSC">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="TalcoSkyControl (TSC) : jeu de contrôle aérien, approche et tour, Nice LFMN et Paris-CDG LFPG.">
+<title>TalcoSkyControl · TSC</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+<div id="app">
+ <header>
+  <div class="brand"><img src="icon-192.png" alt="" width="30" height="30"><div><b><span class="full">TALCO<span>SKY</span>CONTROL</span><span class="short">TSC</span></b><small>AIR TRAFFIC CONTROL</small></div></div>
+  <section class="metrics" aria-label="Indicateurs">
+   <div class="metric"><b id="mTraffic">0</b><span>CONTACTS</span></div>
+   <div class="metric"><b id="mAlert">0</b><span>ALERTES</span></div>
+   <div class="metric"><b id="mScore">0</b><span>SCORE</span></div>
+   <div class="metric"><b id="mLanded">0</b><span>ATTERRIS</span></div>
+   <div class="metric"><b id="mDep">0</b><span>DÉPARTS</span></div>
+   <div class="metric"><b id="mWind">000/0</b><span>VENT</span></div>
+  </section>
+  <div class="top">
+   <span id="net" hidden>HORS LIGNE</span><span id="clock">--:--</span>
+   <button id="speedBtn" title="Vitesse de simulation (S)">×2</button>
+   <button id="pause" title="Pause (Espace)">Ⅱ<span class="lbl"> Pause</span></button>
+   <button id="soundBtn" title="Alertes sonores">🔔</button>
+   <button id="fsBtn" title="Plein écran" hidden>⛶</button>
+   <button id="install" class="primary" hidden>＋<span class="lbl"> Installer</span></button>
+   <button id="menuBtn" title="Menu">☰</button>
+  </div>
+ </header>
+ <div class="stage" id="stage">
+  <section class="panel radarPanel">
+   <div class="radarWrap" id="radarWrap">
+    <canvas id="scope" aria-label="Radar de surveillance"></canvas>
+    <div class="alertBar" id="alertBar" hidden></div>
+    <div class="zoomBtns"><button id="zIn" aria-label="Zoom avant">＋</button><button id="zOut" aria-label="Zoom arrière">−</button><button id="zReset" aria-label="Recentrer">⌖</button><button id="rngBtn" aria-label="Portée">60 NM</button></div>
+    <div class="quick" id="quick" hidden>
+     <div class="qg"><button id="qHL" aria-label="Cap moins 10">⟲</button><output id="qHdg">---°</output><button id="qHR" aria-label="Cap plus 10">⟳</button></div>
+     <div class="qg"><button id="qAD" aria-label="Niveau moins 1000 pieds">▼</button><output id="qAlt">---</output><button id="qAU" aria-label="Niveau plus 1000 pieds">▲</button></div>
+     <button id="qCtx" class="primary" hidden>—</button>
+     <div class="qg" id="qRb" hidden><button id="qOk" class="ok" aria-label="Collationnement correct">✓</button><button id="qNo" class="warn" aria-label="Corriger le collationnement">✗</button></div>
+    </div>
+   </div>
+   <div class="legend"><span class="c1">◆ Arrivée</span><span class="c2">◆ Départ</span><span class="c3">◆ Appel à accepter</span><span class="c4">◆ Alerte</span><span>Glisser : déplacer · Pincer : zoom · Toucher : choisir</span></div>
+  </section>
+
+  <aside class="side" id="side" data-tab="console">
+   <nav class="tabbar" id="tabbar" aria-label="Panneaux">
+    <button data-t="console" class="active"><i>🎛</i>Console</button>
+    <button data-t="strips"><i>✈</i>Strips</button>
+    <button data-t="radio"><i>📻</i>Radio</button>
+    <button data-t="info"><i>ℹ</i>Infos</button>
+   </nav>
+   <div class="panels" id="panels">
+    <section class="panel" data-p="console">
+     <div class="head"><strong>CONSOLE CONTRÔLEUR</strong><button id="briefBtn" class="mini">? Aide</button></div>
+     <div class="body">
+      <div class="selInfo" id="selInfo" hidden></div>
+      <div class="empty" id="noSel">Touchez un avion sur le radar ou dans les strips.</div>
+      <div class="rbBox" id="rbBox" hidden><span>Pilote : « <b id="rbText"></b> »</span><div><button id="rbOk" class="ok">✓ Correct</button><button id="rbNo" class="warn">✗ Corriger</button></div></div>
+      <div class="grid">
+       <button id="acceptGo" class="primary wide">☎ Accepter l’appel (contact radar)</button>
+       <div class="row"><label for="hdgIn">Cap</label><input id="hdgIn" type="number" inputmode="numeric" min="1" max="360" value="270"><button id="hdgL">⟲ G</button><button id="hdgR">D ⟳</button><button id="hdgGo">OK</button></div>
+       <div class="row"><label for="altIn">Niveau</label><input id="altIn" type="number" inputmode="numeric" min="0" max="41000" step="100" value="5000"><button id="altGo" class="span2">Assigner (ft ou FL)</button></div>
+       <div class="row"><label for="spdIn">Vitesse</label><input id="spdIn" type="number" inputmode="numeric" min="130" max="350" value="210"><button id="spdGo">Assigner</button><button id="spdFree">Libre</button></div>
+       <div class="row"><label for="dctSel">Point</label><select id="dctSel"></select><button id="dctGo">Direct</button><button id="holdGo">Attente</button></div>
+       <div class="row two"><button id="orbitGo">◷ 360°</button><button id="resumeGo">↺ Reprendre nav.</button></div>
+       <div class="row"><label for="rwySel">Piste</label><select id="rwySel"></select><button id="ilsGo">↘ Approche</button><button id="landGo">▣ Atterrir</button></div>
+       <div class="row two"><button id="gaGo" class="warn">↑ Remise de gaz</button><button id="xferGo">⇢ Transfert</button></div>
+       <div class="row two"><button id="lineGo">↦ Aligner</button><button id="toGo" class="primary">⇧ Décoller</button></div>
+      </div>
+     </div>
+    </section>
+
+    <section class="panel" data-p="strips">
+     <div class="head"><strong>ARRIVÉES <span id="cntArr" class="cnt">0</span></strong></div><div class="strips" id="stripsArr"></div>
+     <div class="head bt"><strong>DÉPARTS <span id="cntDep" class="cnt">0</span></strong></div><div class="strips" id="stripsDep"></div>
+    </section>
+
+    <section class="panel" data-p="radio">
+     <div class="head"><strong>RADIO</strong><span class="tiny muted" id="micStatus">Phrase libre ou dictée</span></div>
+     <div class="body">
+      <div class="radioLine"><input id="radioText" placeholder="Ex. tournez à gauche cap 270, descendez niveau 80" autocomplete="off" autocapitalize="off" enterkeyhint="send"><button class="primary" id="send">TX</button></div>
+      <div class="btnrow"><button id="mic">🎙 Dictée</button><button id="speak">🔊 Relire</button><button id="micHelp">? Micro</button></div>
+      <label class="chk"><input type="checkbox" id="autoVoice"> Lire les réponses pilotes à voix haute</label>
+     </div>
+     <div class="log" id="log" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" data-p="info">
+     <div class="head"><strong>ATIS &amp; PISTES</strong></div>
+     <div class="body"><div class="atis" id="atis"></div>
+      <div class="row cfgRow"><select id="cfgSel" aria-label="Configuration de pistes"></select><button id="cfgBtn">Appliquer</button></div>
+      <div class="status" id="cfgAdvice">—</div></div>
+     <div class="head bt"><strong>STATISTIQUES</strong></div><div class="body"><div class="kv" id="statsBox"></div></div>
+     <div class="head bt"><strong>RÉGLAGES</strong></div>
+     <div class="body"><div class="btnrow"><button id="soundBtn2">🔔 Sons</button></div>
+      <p class="tiny muted">Raccourcis : Espace pause · N suivant · ←/→ cap ±10° · ↑/↓ niveau ±1000 ft · C action · Entrée ✓ · X ✗ · +/− zoom · S vitesse.</p>
+      <p class="tiny muted">Données d’aéroports : AIP France (pistes, IF/FAF). Autres positions approchées. Simulation pédagogique uniquement.</p></div>
+    </section>
+   </div>
+  </aside>
+ </div>
+</div>
+<div class="modal" id="modal"><div class="dialog" id="dialog"></div></div>
+<div id="toast" hidden><span id="toastMsg"></span><button id="toastBtn" class="primary" hidden></button></div>
+<noscript><p style="padding:20px">TalcoSkyControl nécessite JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
