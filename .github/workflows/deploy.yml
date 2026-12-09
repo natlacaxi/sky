@@ -1,0 +1,50 @@
+name: Publier TalcoSkyControl (depuis le zip)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dézipper le jeu
+        run: |
+          set -e
+          z=$(find . -type f -iname 'TalcoSkyControl*.zip' -not -path './.git/*' | head -1)
+          [ -n "$z" ] || z=$(find . -type f -iname '*.zip' -not -path './.git/*' | head -1)
+          if [ -z "$z" ]; then
+            echo "::error::Aucun fichier .zip dans le dépôt. Envoie TalcoSkyControl.zip à la racine. Contenu :"
+            find . -not -path './.git/*' | sort | head -40
+            exit 1
+          fi
+          echo "Zip utilisé : $z"
+          unzip -q "$z" -d unpacked || { echo "::error::Zip illisible (envoi incomplet ?). Renvoie-le en entier."; exit 1; }
+          idx=$(find unpacked -type f -name index.html | head -1)
+          [ -n "$idx" ] || { echo "::error::index.html introuvable dans le zip"; exit 1; }
+          mkdir _site
+          cp -r "$(dirname "$idx")"/. _site/
+          touch _site/.nojekyll
+          ls -A _site
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
