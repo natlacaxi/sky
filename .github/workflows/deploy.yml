@@ -1,0 +1,62 @@
+name: Déployer TalcoSkyControl sur GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'parts/**'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier les morceaux
+        run: |
+          missing=0
+          for i in $(seq -w 0 17); do
+            f=$(printf 'parts/TalcoSkyControl.zip.%03d' "$((10#$i))")
+            if [ ! -f "$f" ]; then echo "::error::Morceau manquant : $f"; missing=1; fi
+          done
+          # tailles attendues : 12288 octets, sauf le dernier (2697)
+          for n in $(seq 0 16); do
+            f=$(printf 'parts/TalcoSkyControl.zip.%03d' "$n")
+            [ -f "$f" ] && [ "$(wc -c < "$f")" -ne 12288 ] && echo "::error::Morceau incomplet : $f ($(wc -c < "$f") octets, attendu 12288)" && missing=1
+          done
+          f=parts/TalcoSkyControl.zip.017
+          [ -f "$f" ] && [ "$(wc -c < "$f")" -ne 2697 ] && echo "::error::Morceau incomplet : $f ($(wc -c < "$f") octets, attendu 2697)" && missing=1
+          [ "$missing" -eq 0 ] || exit 1
+          echo "18 morceaux présents et complets"
+
+      - name: Recoller et dézipper
+        run: |
+          set -e
+          cat $(ls -1 parts/TalcoSkyControl.zip.* | sort) > TalcoSkyControl.zip
+          echo "cb558fe49223fe242c75ca0290243c2996e99736bc468648337b700a4e013ad2  TalcoSkyControl.zip" | sha256sum -c -
+          unzip -q TalcoSkyControl.zip -d unpacked
+          mkdir _site
+          cp -r unpacked/TalcoSkyControl/. _site/
+          touch _site/.nojekyll
+          test -f _site/index.html
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
